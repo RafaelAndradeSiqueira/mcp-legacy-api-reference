@@ -11,11 +11,6 @@ export class CustomerApiError extends Error {
     }
 }
 
-/**
- * Adapter para a API REST legada de clientes.
- * Toda particularidade da API (formato de id, status codes, timeouts)
- * fica isolada aqui — as camadas de cima só enxergam o domínio.
- */
 export class CustomerHttpClient {
     private readonly baseUrl: string
     private readonly timeoutMs: number
@@ -29,7 +24,6 @@ export class CustomerHttpClient {
         const res = await fetch(`${this.baseUrl}${path}`, {
             ...init,
             headers: init.body ? { "Content-Type": "application/json" } : undefined,
-            // A API legada não responde em alguns cenários (ex.: DELETE de id inexistente).
             signal: AbortSignal.timeout(this.timeoutMs),
         })
 
@@ -49,7 +43,6 @@ export class CustomerHttpClient {
 
     async getCustomerById(id: string): Promise<Customer | null> {
         try {
-            // A API legada devolve `id` neste endpoint, mas `_id` na listagem.
             const { id: legacyId, ...customer } = await this.request<Customer & { id?: string }>(`/customers/${id}`)
             return { _id: legacyId ?? id, ...customer }
         } catch (error) {

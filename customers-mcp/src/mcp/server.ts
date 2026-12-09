@@ -16,15 +16,12 @@ export const server = new McpServer({
     version: config.serverVersion,
 });
 
-// Tools
 registerListCustomersTool(server, service)
 registerGetCustomerTool(server, service)
 registerCreateCustomerTool(server, service)
 registerUpdateCustomerTool(server, service)
 registerDeleteCustomerTool(server, service)
 
-// Resources
 registerApiInfoResource(server, config.apiBaseUrl)
 
-// Prompts
 registerFindCustomerPrompt(server)

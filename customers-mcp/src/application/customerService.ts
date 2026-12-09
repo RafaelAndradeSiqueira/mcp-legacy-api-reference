@@ -16,10 +16,6 @@ export class CustomerService {
         return this.client.createCustomer(customer)
     }
 
-    /**
-     * Busca por `_id` direto na API; por `name`/`phone` filtra em memória,
-     * já que a API legada não oferece endpoint de busca.
-     */
     async findCustomer(query: CustomerQuery): Promise<Customer | null> {
         if (query._id) return this.client.getCustomerById(query._id)
 
@@ -36,10 +32,6 @@ export class CustomerService {
         ) ?? null
     }
 
-    /**
-     * A API legada exige `name` E `phone` no PUT. Para permitir atualização
-     * parcial, completamos os campos ausentes com o estado atual do cliente.
-     */
     async updateCustomer(update: CustomerUpdate): Promise<CustomerMutation> {
         let { name, phone } = update
 
