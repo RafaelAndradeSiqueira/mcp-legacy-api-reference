@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legacy-api:
+    name: API legada (Fastify + MongoDB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nodejs-fastify-mongodb-crud
+    services:
+      mongodb:
+        image: mongo
+        ports: ["27017:27017"]
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: example
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: nodejs-fastify-mongodb-crud/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  customers-mcp:
+    name: Servidor MCP (E2E contra a API legada)
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo
+        ports: ["27017:27017"]
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: example
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Sobe a API legada
+        working-directory: nodejs-fastify-mongodb-crud
+        run: |
+          npm ci
+          npm start > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9999/v1/health && exit 0
+            sleep 1
+          done
+          cat api.log
+          exit 1
+
+      - name: Instala o MCP
+        working-directory: customers-mcp
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: customers-mcp
+        run: npm run typecheck
+
+      - name: Testes do MCP
+        working-directory: customers-mcp
+        run: npm test

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>card</title>
+<style>
+  /* ============================================================
+     TEMPLATE: dark tech  ·  1200 x 627 (1.91:1 — feed do LinkedIn)
+     Placeholders: Projeto referência · MCP Sua API legada nas mãos de agentes de IA Um servidor MCP na frente da API REST: tools tipadas, um adapter que absorve o legado e testes de ponta a ponta. <span class="chip">MCP SDK</span><span class="chip">TypeScript</span><span class="chip">Node.js 24</span><span class="chip">Fastify</span><span class="chip">MongoDB</span>
+                   0 linhas alteradas no legado github.com/RafaelAndradeSiqueira
+     Fontes 100% locais (Windows/macOS) — renderiza offline.
+     ============================================================ */
+  :root{
+    --bg:#08090D;
+    --ink:#F4F6FB;
+    --muted:#8A93A6;
+    --accent:#22D3A6;      /* troque por 1 cor-tema do projeto */
+    --accent-2:#5B8CFF;
+    --hair:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1200px;height:627px;overflow:hidden}
+  body{
+    background:var(--bg);
+    font-family:"Segoe UI Variable Display","Segoe UI",-apple-system,"Inter",system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:geometricPrecision;
+  }
+  .stage{position:relative;width:1200px;height:627px;overflow:hidden}
+
+  /* luz ambiente */
+  .stage::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(720px 420px at 88% -12%, color-mix(in srgb,var(--accent) 32%,transparent), transparent 62%),
+      radial-gradient(560px 380px at 2% 108%, color-mix(in srgb,var(--accent-2) 20%,transparent), transparent 60%);
+  }
+  /* malha técnica */
+  .stage::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(var(--hair) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--hair) 1px,transparent 1px);
+    background-size:52px 52px;
+    -webkit-mask-image:radial-gradient(760px 500px at 26% 42%,#000 35%,transparent 78%);
+    opacity:.62;
+  }
+  .edge{position:absolute;top:0;left:0;right:0;height:4px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2),transparent 85%)}
+
+  .content{position:relative;z-index:2;height:100%;padding:58px 72px;display:flex;flex-direction:column}
+  .main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0 4px}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;
+    font-family:"Cascadia Mono",Consolas,"SF Mono",ui-monospace,monospace;
+    font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+
+  h1{font-size:72px;line-height:1.08;letter-spacing:-.035em;font-weight:700;
+     max-width:21ch;padding-bottom:.10em;   /* respiro p/ descendentes no clip do gradiente */
+     background:linear-gradient(172deg,#FFFFFF 28%,#CDD6E8 96%);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .sub{margin-top:18px;font-size:24px;line-height:1.45;color:var(--muted);max-width:50ch;font-weight:400}
+
+  .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
+
+  .stack{display:flex;flex-wrap:wrap;gap:10px;max-width:66%}
+  .chip{padding:9px 16px;border:1px solid var(--hair);border-radius:999px;
+    background:rgba(255,255,255,.045);font-size:16px;color:#D5DBE8;white-space:nowrap}
+
+  .metric{text-align:right;flex-shrink:0;border-right:2px solid var(--accent);padding-right:18px}
+  .metric .v{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;
+    background:linear-gradient(180deg,#fff,#C6CEE0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .metric .l{margin-top:8px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  .author{position:absolute;right:72px;top:64px;font-size:16px;color:var(--muted);
+    display:flex;align-items:center;gap:10px}
+  .author .bar{width:26px;height:1px;background:var(--hair)}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="edge"></div>
+    <div class="author"><span class="bar"></span>github.com/RafaelAndradeSiqueira</div>
+    <div class="content">
+      <div class="eyebrow"><span class="dot"></span>Projeto referência · MCP</div>
+      <div class="main">
+        <h1>Sua API legada nas mãos de agentes de IA</h1>
+        <p class="sub">Um servidor MCP na frente da API REST: tools tipadas, um adapter que absorve o legado e testes de ponta a ponta.</p>
+      </div>
+      <div class="foot">
+        <div class="stack"><span class="chip">MCP SDK</span><span class="chip">TypeScript</span><span class="chip">Node.js 24</span><span class="chip">Fastify</span><span class="chip">MongoDB</span></div>
+        <div class="metric">
+          <div class="v">0</div>
+          <div class="l">linhas alteradas no legado</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "customers-mcp": {
+      "command": "node",
+      "args": ["${workspaceFolder}/src/index.ts"],
+      "env": {
+        "CUSTOMERS_API_URL": "http://localhost:9999/v1"
+      }
+    }
+  }
+}
