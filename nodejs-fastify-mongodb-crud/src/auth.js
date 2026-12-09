@@ -10,6 +10,11 @@ export const authUsers = [{
     username: 'ananeri',
     password: '1234',
     role: 'member'
+},
+{
+    username: 'rafael',
+    password: '123123',
+    role: 'admin'
 }]
 
 export const JWT_SECRET = 'supersecret'

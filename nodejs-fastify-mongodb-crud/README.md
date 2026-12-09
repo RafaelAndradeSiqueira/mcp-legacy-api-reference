@@ -57,7 +57,8 @@ Two roles are available:
 
 | Role   | Username    | Password | Permissions                  |
 |--------|-------------|----------|------------------------------|
-| admin  | rafael | 123123   | read, create, update, delete |
+| admin  | rafael      | 123123   | read, create, update, delete |
+| admin  | erickwendel | 123123   | read, create, update, delete |
 | member | ananeri     | 1234     | read only                    |
 
 #### Generate a Service Token (rate limited — 3 requests per minute)
