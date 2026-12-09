@@ -1,28 +1,36 @@
 import Fastify from 'fastify'
+import fastifyJwt from '@fastify/jwt'
+import fastifyRateLimit from '@fastify/rate-limit'
+
 import { getDb } from './db.js'
 import { ObjectId } from 'mongodb'
+import { initAuthRoute, JWT_SECRET, rateLimitOptions, requireRole } from './auth.js';
 
-const fastify = Fastify({})
 const isTestEnv = process.env.NODE_ENV === 'test';
-
 if (!isTestEnv && !process.env.DB_NAME) {
     console.error('[error*****]: please, pass DB_NAME env before running it!')
     process.exit(1)
 }
 
+const fastify = Fastify({})
+await fastify.register(fastifyJwt, { secret: JWT_SECRET })
+await fastify.register(fastifyRateLimit, rateLimitOptions)
+initAuthRoute(fastify)
+
+
 const { dbClient, collections: { dbUsers } } = await getDb()
 
 fastify.get('/v1/health', async (request, reply) => {
-    reply.code(200).send({app: 'customers', version: 'v1.0.1'})
+    reply.code(200).send({ app: 'customers', version: 'v1.0.1' })
 })
 
 fastify.get('/v1/customers', async (request, reply) => {
-    const users = await dbUsers
+    const customers = await dbUsers
         .find({})
         .sort({ name: 1 })
         .toArray()
 
-    return reply.code(200).send(users)
+    return reply.code(200).send(customers)
 })
 
 fastify.get('/v1/customers/:id', {
@@ -72,6 +80,7 @@ fastify.get('/v1/customers/:id', {
 })
 
 fastify.post('/v1/customers', {
+    preHandler: [requireRole('admin')],
     schema: {
         body: {
             type: 'object',
@@ -98,6 +107,7 @@ fastify.post('/v1/customers', {
 })
 
 fastify.put('/v1/customers/:id', {
+    preHandler: [requireRole('admin')],
     schema: {
         body: {
             type: 'object',
@@ -148,6 +158,7 @@ fastify.put('/v1/customers/:id', {
 })
 
 fastify.delete('/v1/customers/:id', {
+    preHandler: [requireRole('admin')],
     schema: {
         response: {
             200: {

@@ -14,4 +14,6 @@ const config = {
     dbURL: `mongodb://${dbUser}:${dbPassword}@${dbHost}:${dbPort}`
 }
 
+export const REQUESTS_PER_MINUTE = 90
+
 export default config

@@ -1,4 +1,4 @@
-FROM node:20.11-alpine3.18 as build
+FROM node:25-alpine3.22 as build
 
 WORKDIR /src/
 
