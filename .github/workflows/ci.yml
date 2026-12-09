@@ -71,4 +71,6 @@ jobs:
 
       - name: Testes do MCP
         working-directory: customers-mcp
+        env:
+          API_USERNAME: erickwendel
         run: npm test

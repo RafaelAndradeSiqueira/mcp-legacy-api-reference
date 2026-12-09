@@ -1,10 +1,19 @@
 {
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "customers-service-token",
+      "description": "Service token da API legada (gere com: npm run token)",
+      "password": true
+    }
+  ],
   "servers": {
     "customers-mcp": {
       "command": "node",
       "args": ["${workspaceFolder}/src/index.ts"],
       "env": {
-        "CUSTOMERS_API_URL": "http://localhost:9999/v1"
+        "CUSTOMERS_API_URL": "http://localhost:9999/v1",
+        "SERVICE_TOKEN": "${input:customers-service-token}"
       }
     }
   }

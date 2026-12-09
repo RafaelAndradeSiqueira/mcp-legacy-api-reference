@@ -9,7 +9,7 @@ import { registerDeleteCustomerTool } from "./tools/deleteCustomer.ts";
 import { registerApiInfoResource } from "./resources/apiInfo.ts";
 import { registerFindCustomerPrompt } from "./prompts/findCustomer.ts";
 
-const service = new CustomerService(config.apiBaseUrl)
+const service = new CustomerService(config.apiBaseUrl, config.serviceToken)
 
 export const server = new McpServer({
     name: config.serverName,

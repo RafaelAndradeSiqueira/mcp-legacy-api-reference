@@ -1,13 +1,14 @@
 {
   "name": "@rafaelandradesiqueira/customers-mcp",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Servidor MCP que expõe uma API REST legada de clientes (CRUD) como tools, resources e prompts para agentes de IA compatíveis com MCP",
   "main": "src/index.ts",
   "scripts": {
-    "start": "node src/index.ts",
-    "start:dev": "node --watch --inspect src/index.ts",
-    "test": "node --test \"tests/**/*.test.ts\"",
-    "test:dev": "node --inspect --test --watch \"tests/**/*.test.ts\"",
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "start:dev": "node --env-file-if-exists=.env --watch --inspect src/index.ts",
+    "token": "node --env-file-if-exists=.env scripts/serviceToken.ts",
+    "test": "node --env-file-if-exists=.env --test \"tests/**/*.test.ts\"",
+    "test:dev": "node --env-file-if-exists=.env --inspect --test --watch \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "mcp:inspect": "npx @modelcontextprotocol/inspector node src/index.ts"
   },

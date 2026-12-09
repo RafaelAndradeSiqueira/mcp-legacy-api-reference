@@ -4,8 +4,8 @@ import { CustomerHttpClient } from "../infrastructure/customerHttpClient.ts";
 export class CustomerService {
     private readonly client: CustomerHttpClient
 
-    constructor(baseUrl: string) {
-        this.client = new CustomerHttpClient(baseUrl)
+    constructor(baseUrl: string, serviceToken: string) {
+        this.client = new CustomerHttpClient(baseUrl, serviceToken)
     }
 
     async listCustomers(): Promise<Customer[]> {

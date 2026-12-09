@@ -27,6 +27,10 @@ Customers API
     DELETE /customers/:id      — delete customer
 
   Customer shape: { _id: string, name: string, phone: string }
+
+  Auth       : every call sends the SERVICE_TOKEN as a Bearer token
+  Permissions: admin can read and write; member can only read (writes return 403)
+  Rate limit : per token, requests beyond the limit return 429 until the window resets
 `
                 }
             ]
