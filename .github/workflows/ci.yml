@@ -71,6 +71,48 @@ jobs:
 
       - name: Testes do MCP
         working-directory: customers-mcp
+        run: npm test
+
+  customers-agent:
+    name: Agente LangChain (MCP + API legada)
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo
+        ports: ["27017:27017"]
         env:
-          API_USERNAME: erickwendel
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: example
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Sobe a API legada
+        working-directory: nodejs-fastify-mongodb-crud
+        run: |
+          npm ci
+          npm start > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9999/v1/health && exit 0
+            sleep 1
+          done
+          cat api.log
+          exit 1
+
+      - name: Instala o MCP que o agente consome
+        working-directory: customers-mcp
+        run: npm ci
+
+      - name: Instala o agente
+        working-directory: customers-agent
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: customers-agent
+        run: npm run typecheck
+
+      - name: Testes do agente
+        working-directory: customers-agent
         run: npm test

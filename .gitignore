@@ -7,3 +7,4 @@ storage/
 !.env.example
 .DS_Store
 Thumbs.db
+customers-agent/data/

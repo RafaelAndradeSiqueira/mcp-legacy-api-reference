@@ -12,7 +12,7 @@
 ![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.27-black)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 
-[Servidor MCP](customers-mcp/) · [API legada](nodejs-fastify-mongodb-crud/) · [Versão sem autenticação (v1.0.0)](../../tree/v1.0.0) · [Reportar bug](../../issues)
+[Servidor MCP](customers-mcp/) · [Agente LangChain](customers-agent/) · [API legada](nodejs-fastify-mongodb-crud/) · [Versão sem autenticação (v1.0.0)](../../tree/v1.0.0) · [Reportar bug](../../issues)
 
 </div>
 
@@ -40,17 +40,20 @@ Agente com token de member (só leitura):
 |---|---|---|
 | [`nodejs-fastify-mongodb-crud/`](nodejs-fastify-mongodb-crud/) | **A API legada**: CRUD de clientes em Fastify + MongoDB, com JWT, papéis admin/member, service token e rate limit de 90 req/min. É o "sistema de produção". | [Erick Wendel](https://github.com/ErickWendel) · MIT |
 | [`customers-mcp/`](customers-mcp/) | **O servidor MCP**: expõe a API como 5 tools, 1 resource e 1 prompt para qualquer agente compatível. | [Rafael de Andrade Siqueira](https://github.com/RafaelAndradeSiqueira) · ISC |
+| [`customers-agent/`](customers-agent/) | **Um agente próprio** em LangChain + OpenRouter que consome o `customers-mcp` e o MCP de filesystem, via `POST /chat` ou terminal. | [Rafael de Andrade Siqueira](https://github.com/RafaelAndradeSiqueira) · ISC |
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    A[Agente de IA<br/>Copilot · Claude · Cursor] -- MCP / stdio --> B[customers-mcp]
+    A[Agentes prontos<br/>Copilot · Claude · Cursor] -- MCP / stdio --> B[customers-mcp]
+    G[customers-agent<br/>LangChain + OpenRouter] -- MCP / stdio --> B
+    G -- MCP / stdio --> F[server-filesystem<br/>pasta data/]
     B -- HTTP REST<br/>Bearer SERVICE_TOKEN --> C[API legada<br/>Fastify · JWT · rate limit]
     C --> D[(MongoDB)]
 ```
 
-O agente nunca vê o token: ele fica na variável de ambiente do processo MCP. Dentro do `customers-mcp`, cada camada tem uma responsabilidade só:
+O mesmo servidor MCP atende tanto agentes prontos quanto um agente escrito do zero. O modelo nunca vê o token: ele fica na variável de ambiente do processo MCP. Dentro do `customers-mcp`, cada camada tem uma responsabilidade só:
 
 ```text
 mcp/            ← protocolo: tools, resources e prompts (o que o agente enxerga)
@@ -66,6 +69,7 @@ domain/         ← schemas Zod compartilhados entre entrada, saída e validaç�
 - **Credencial é configuração, não código.** O MCP recebe o `SERVICE_TOKEN` por variável de ambiente e o envia como `Bearer` em toda chamada. Sem token, ele nem sobe.
 - **Recusa vira resposta, não exceção.** 401, 403 e 429 chegam ao agente como `isError` com o motivo (token inválido, papel sem permissão de escrita, "tente em 60s"). O `DELETE` legado que nunca responde vira timeout de 10s, não travamento.
 - **O papel do token define o que o agente pode fazer.** Um token de `member` dá ao agente acesso só de leitura, sem nenhuma regra extra no MCP: quem decide é a API.
+- **Um MCP, vários consumidores.** O `customers-agent` usa as mesmas tools que o Copilot usa, combinadas com um segundo servidor MCP (filesystem), e testa o agente inteiro com um modelo roteirizado, sem gastar crédito de LLM.
 - **Testes de ponta a ponta de verdade.** Os testes sobem o MCP como subprocesso, do jeito que um agente faria, e chamam a API real, inclusive estourando o rate limit.
 
 ## Rodando local
@@ -84,10 +88,10 @@ A API legada sobe em `http://localhost:9999/v1` e cada suíte de teste do MCP ge
 npm run token   # imprime um service token novo
 ```
 
-Passe o token como `SERVICE_TOKEN` para o seu cliente MCP. O [`.vscode/mcp.json`](customers-mcp/.vscode/mcp.json) já pede o token num campo de senha; o passo a passo para VS Code, Claude Desktop, Claude Code e Inspector está no [README do customers-mcp](customers-mcp/README.md).
+Passe o token como `SERVICE_TOKEN` para o seu cliente MCP, ou use o [agente deste repo](customers-agent/README.md), que só precisa de uma chave do OpenRouter a mais. O [`.vscode/mcp.json`](customers-mcp/.vscode/mcp.json) já pede o token num campo de senha; o passo a passo para VS Code, Claude Desktop, Claude Code e Inspector está no [README do customers-mcp](customers-mcp/README.md).
 
 > [!WARNING]
-> **As credenciais da API legada são de demonstração** e estão no código do curso: usuários `erickwendel`/`123123` (admin) e `ananeri`/`1234` (member), `JWT_SECRET` e `adminSuperSecret` fixos. Os service tokens ficam em memória e morrem quando a API reinicia. Servem para estudar o fluxo, nunca para produção.
+> **As credenciais da API legada são de demonstração** e estão no código do curso: usuários `rafael`/`123123` e `erickwendel`/`123123` (admin) e `ananeri`/`1234` (member), `JWT_SECRET` e `adminSuperSecret` fixos. Os service tokens ficam em memória e morrem quando a API reinicia. Servem para estudar o fluxo, nunca para produção.
 
 ## Testes e CI
 
@@ -95,21 +99,23 @@ Passe o token como `SERVICE_TOKEN` para o seu cliente MCP. O [`.vscode/mcp.json`
 |---|---|---|
 | API legada | CRUD, login JWT, service token, RBAC, rate limit, health | 24 testes |
 | customers-mcp | as 5 tools, busca e update parciais, erro do legado como `isError`, servidor sem token, 401, 403, 429, resource e prompt | 14 testes E2E |
+| customers-agent | tools dos dois MCPs, cadeia `create_customer` → `write_file`, 403 devolvido ao modelo, `POST /chat` com e sem chave | 7 testes |
 
-O [GitHub Actions](.github/workflows/ci.yml) roda os dois a cada push: sobe um MongoDB, testa a API isolada e depois testa o MCP contra a API rodando.
+O [GitHub Actions](.github/workflows/ci.yml) roda os três a cada push: sobe um MongoDB, testa a API isolada e depois testa o MCP e o agente contra a API rodando.
 
 ## Stack
 
-**API legada** Node.js 20+ · Fastify 5 · MongoDB 7 · `@fastify/jwt` · `@fastify/rate-limit` · Docker Compose
-**Servidor MCP** Node.js 24 (TypeScript nativo, sem build) · `@modelcontextprotocol/sdk` · Zod
-**Testes** `node:test` nos dois projetos · GitHub Actions rodando o fluxo completo
+- **API legada:** Node.js 20+ · Fastify 5 · MongoDB 7 · `@fastify/jwt` · `@fastify/rate-limit` · Docker Compose
+- **Servidor MCP:** Node.js 24 (TypeScript nativo, sem build) · `@modelcontextprotocol/sdk` · Zod
+- **Agente:** LangChain `createAgent` · `@langchain/mcp-adapters` · OpenRouter · Fastify
+- **Testes:** `node:test` nos três projetos · `fakeModel` do LangChain · GitHub Actions rodando o fluxo completo
 
 ## Versões
 
 | Versão | Legado | MCP |
 |---|---|---|
 | [`v1.0.0`](../../tree/v1.0.0) | CRUD aberto, sem autenticação | Adapter HTTP, normalização de id, update parcial, timeout |
-| `main` (v2) | + JWT, RBAC, service token, rate limit | + `SERVICE_TOKEN`, tradução de 401/403/429, `.env.example`, `npm run token` |
+| `main` (v2) | + JWT, RBAC, service token, rate limit | + `SERVICE_TOKEN`, tradução de 401/403/429, `.env.example`, `npm run token`, agente LangChain consumindo o MCP |
 
 ## Créditos
 

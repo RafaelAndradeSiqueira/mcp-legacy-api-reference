@@ -1,0 +1,45 @@
+{
+  "name": "@rafaelandradesiqueira/customers-agent",
+  "version": "1.0.0",
+  "description": "Agente LangChain que conversa em linguagem natural e opera a API legada de clientes através de dois servidores MCP: customers-mcp e filesystem",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/index.ts",
+    "ask": "node --env-file-if-exists=.env src/cli.ts",
+    "token": "node --env-file-if-exists=.env ../customers-mcp/scripts/serviceToken.ts",
+    "test": "node --env-file-if-exists=.env --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "langchain",
+    "ai-agent",
+    "openrouter",
+    "legacy-api"
+  ],
+  "author": "Rafael de Andrade Siqueira",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RafaelAndradeSiqueira/mcp-legacy-api-reference.git",
+    "directory": "customers-agent"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.3",
+    "@langchain/mcp-adapters": "^2.0.3",
+    "@langchain/openai": "^1.8.7",
+    "@modelcontextprotocol/server-filesystem": "^2.4.2",
+    "fastify": "^5.12.8",
+    "langchain": "^1.6.11"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

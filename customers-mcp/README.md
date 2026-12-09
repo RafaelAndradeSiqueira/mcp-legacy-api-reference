@@ -60,6 +60,7 @@ A API legada emite tokens em `POST /v1/auth/service-token` (usuário, senha e um
 
 | Usuário | Papel | O agente consegue |
 |---|---|---|
+| `rafael` (padrão do `.env.example`) | admin | ler, cadastrar, editar e remover |
 | `erickwendel` | admin | ler, cadastrar, editar e remover |
 | `ananeri` | member | só ler; escritas voltam como `isError` 403 |
 
