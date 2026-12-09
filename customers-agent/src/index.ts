@@ -5,8 +5,7 @@ const host = process.env.HOST ?? '127.0.0.1';
 const apiKey = process.env.AGENT_API_KEY ?? '';
 
 if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !apiKey) {
-    console.error(`Refusing to listen on ${host} without AGENT_API_KEY: anyone on the network could act with the SERVICE_TOKEN.`);
-    process.exit(1);
+    throw new Error(`Refusing to listen on ${host} without AGENT_API_KEY: anyone on the network could act with the SERVICE_TOKEN.`);
 }
 
 const app = await createServer();
@@ -23,8 +22,7 @@ if (question) {
         },
     });
 
-    console.log('\nResponse from /chat:', response.statusCode);
-    console.log(JSON.stringify(response.json(), null, 2));
+    process.stdout.write(`${JSON.stringify(response.json(), null, 2)}\n`);
     await app.close();
     process.exit(response.statusCode === 200 ? 0 : 1);
 }
@@ -34,4 +32,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 
 await app.listen({ port, host });
-console.log(`Server is running on http://${host}:${port}`);
+process.stdout.write(`Server is running on http://${host}:${port}\n`);

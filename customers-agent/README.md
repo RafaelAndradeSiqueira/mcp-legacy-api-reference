@@ -75,6 +75,9 @@ npm start                                                             # API HTTP
 npm run langgraph:serve                                               # LangGraph Studio, para ver o grafo rodando
 ```
 
+> [!CAUTION]
+> O `npm run langgraph:serve` (LangGraph Studio) expõe o grafo em `localhost` **sem autenticação** e com o `SERVICE_TOKEN` do `.env`. Use para estudar localmente e, de preferência, com um token só de leitura (usuário `ananeri`).
+
 ```bash
 curl -X POST http://localhost:3000/chat \
   -H "Content-Type: application/json" \

@@ -1,7 +1,6 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { SystemMessage, HumanMessage, AIMessage } from '@langchain/core/messages';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
-import type { ChatGeneration } from '@langchain/core/outputs';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { createAgent, providerStrategy } from 'langchain';
 import { z } from 'zod/v3';
@@ -72,27 +71,7 @@ export class OpenRouterService {
             new HumanMessage(userPrompt),
         ];
 
-        const data = await agent.invoke({ messages }, {
-            recursionLimit: 25,
-            callbacks: [{
-                handleChatModelStart() {
-                    console.log('\n🧠 LLM thinking...');
-                },
-                handleLLMEnd(output) {
-                    const msg = (output.generations?.at(0)?.at(0) as ChatGeneration)?.message as AIMessage;
-                    const toolCalls = msg?.tool_calls;
-                    if (toolCalls?.length) {
-                        console.log(`🎯 Decided to call: ${toolCalls.map((t) => t.name).join(', ')}`);
-                    }
-                },
-                handleToolStart(_tool, input, _runId, _parentRunId, _tags, _metadata, runName) {
-                    console.log(`🔧 Tool called: ${runName} →`, input);
-                },
-                handleToolEnd(_output, _runId, _parentRunId, runName) {
-                    console.log(`✅ Tool done:   ${runName}`);
-                },
-            }],
-        });
+        const data = await agent.invoke({ messages }, { recursionLimit: 25 });
 
         return {
             data: schema

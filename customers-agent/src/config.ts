@@ -17,8 +17,6 @@ export type ModelConfig = {
 
 const DEFAULT_MODELS = 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free';
 
-console.assert(process.env.OPENROUTER_API_KEY, 'OPENROUTER_API_KEY is not set in environment variables');
-
 export const config: ModelConfig = {
     apiKey: process.env.OPENROUTER_API_KEY ?? '',
     httpReferer: '',

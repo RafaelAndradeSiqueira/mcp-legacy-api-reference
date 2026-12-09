@@ -21,13 +21,11 @@ export const getMCPTools = async ({ serviceToken, dataDir }: MCPToolsOptions = {
     try {
         const mcpTools = await client.listTools();
         clients.push(client);
-        console.log(`✅ MCP servers connected: ${mcpTools.length} tools loaded`);
 
         return [
             ...mcpTools,
         ];
     } catch (error) {
-        console.error('❌ MCP server failed to connect', error);
         await client.close();
         throw error;
     }

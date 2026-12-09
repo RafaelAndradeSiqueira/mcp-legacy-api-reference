@@ -77,8 +77,7 @@ export const createServer = async (graph?: Graph, apiKey = process.env.AGENT_API
                 toolCalls: response.toolCalls ?? [],
             });
 
-        } catch (error) {
-            console.error('❌ Error processing request:', error);
+        } catch {
             return reply.status(500).send({
                 error: 'An error occurred while processing your request.',
             });

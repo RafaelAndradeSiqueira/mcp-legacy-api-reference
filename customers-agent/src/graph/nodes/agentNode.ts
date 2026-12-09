@@ -5,7 +5,6 @@ import type { GraphState } from '../state.ts';
 
 export function agentNode(openRouterService: OpenRouterService) {
     return async (state: GraphState): Promise<Partial<GraphState>> => {
-        console.log('🤖 Agent node processing...');
         const attempts = (state.attempts ?? 0) + 1;
 
         try {
@@ -29,7 +28,6 @@ export function agentNode(openRouterService: OpenRouterService) {
             };
 
         } catch (error) {
-            console.error('Agent node error:', error);
             return {
                 attempts,
                 messages: [new AIMessage('Sorry, I encountered an error while processing your request. Please try again.')],
