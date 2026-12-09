@@ -1,64 +1,89 @@
-import { createHash, timingSafeEqual } from "node:crypto"
-import Fastify from "fastify"
-import type { CustomersAgent } from "./agent/agent.ts"
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { HumanMessage } from '@langchain/core/messages';
+import { buildGraph } from './graph/factory.ts';
+import { closeMCPTools } from './services/mcpService.ts';
 
-const digest = (value: string) => createHash("sha256").update(value).digest()
+import Fastify from 'fastify';
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
+type Graph = Awaited<ReturnType<typeof buildGraph>>;
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
 
 const hostnameOf = (value: string) => {
     try {
-        return new URL(value.includes("://") ? value : `http://${value}`).hostname
+        return new URL(value.includes('://') ? value : `http://${value}`).hostname;
     } catch {
-        return ""
+        return '';
     }
-}
+};
 
-export function createServer(agent: CustomersAgent, apiKey = "") {
-    const app = Fastify()
+export const createServer = async (graph?: Graph, apiKey = process.env.AGENT_API_KEY ?? '') => {
+    const agentGraph = graph ?? await buildGraph();
+    const app = Fastify();
 
-    if (apiKey) {
-        const expected = digest(apiKey)
-        app.addHook("onRequest", async (request, reply) => {
-            if (request.url === "/health") return
-            const token = request.headers.authorization?.replace(/^bearer /i, "") ?? ""
-            if (!timingSafeEqual(digest(token), expected)) {
-                return reply.code(401).send({ error: "Unauthorized" })
+    app.addHook('onClose', closeMCPTools);
+
+    app.addHook('onRequest', async (request, reply) => {
+        if (request.url === '/health') return;
+
+        if (apiKey) {
+            const token = request.headers.authorization?.replace(/^bearer /i, '') ?? '';
+            if (!timingSafeEqual(digest(token), digest(apiKey))) {
+                return reply.code(401).send({ error: 'Unauthorized' });
             }
-        })
-    } else {
-        app.addHook("onRequest", async (request, reply) => {
-            const host = hostnameOf(request.headers.host ?? "")
-            const origin = request.headers.origin
-            if (!LOOPBACK_HOSTS.has(host) || (origin && !LOOPBACK_HOSTS.has(hostnameOf(origin)))) {
-                return reply.code(403).send({ error: "Without AGENT_API_KEY only local requests are accepted" })
-            }
-        })
-    }
+            return;
+        }
 
-    app.get("/health", async () => ({ status: "ok" }))
+        const host = hostnameOf(request.headers.host ?? '');
+        const origin = request.headers.origin;
+        if (!LOOPBACK_HOSTS.has(host) || (origin && !LOOPBACK_HOSTS.has(hostnameOf(origin)))) {
+            return reply.code(403).send({ error: 'Without AGENT_API_KEY only local requests are accepted' });
+        }
+    });
 
-    app.post<{ Body: { question: string } }>("/chat", {
+    app.get('/health', async () => ({ status: 'ok' }));
+
+    app.post('/chat', {
         schema: {
             body: {
-                type: "object",
-                required: ["question"],
+                type: 'object',
+                required: ['question'],
                 properties: {
-                    question: { type: "string", minLength: 3, maxLength: 2000 },
+                    question: { type: 'string', minLength: 10, maxLength: 2000 },
                 },
-            },
-        },
-    }, async (request, reply) => {
-        try {
-            return await agent.ask(request.body.question)
-        } catch (error) {
-            console.error("[chat]", error)
-            return reply.code(502).send({
-                error: "The agent could not answer",
-                detail: error instanceof Error ? error.message : String(error),
-            })
+            }
         }
-    })
+    }, async function (request, reply) {
+        try {
+            const { question } = request.body as {
+                question: string;
+            };
 
-    return app
-}
+            const response = await agentGraph.invoke({
+                messages: [new HumanMessage(question)],
+            });
+
+            if (response.error) {
+                return reply.status(502).send({
+                    error: 'The agent could not answer',
+                    detail: response.error,
+                });
+            }
+
+            return reply.send({
+                answer: response.answer ?? response.messages.at(-1)?.text ?? 'No response generated.',
+                toolCalls: response.toolCalls ?? [],
+            });
+
+        } catch (error) {
+            console.error('❌ Error processing request:', error);
+            return reply.status(500).send({
+                error: 'An error occurred while processing your request.',
+            });
+        }
+    });
+
+    return app;
+};

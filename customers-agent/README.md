@@ -32,18 +32,25 @@ Agente: create_customer → create_customer → create_customer → list_custome
 
 ## Como funciona
 
+Segue a arquitetura do módulo 09 do curso: um grafo LangGraph com um nó de agente, que usa um `OpenRouterService` para falar com o modelo e com as tools MCP.
+
 ```mermaid
 flowchart LR
-    U[Você<br/>POST /chat ou npm run ask] --> A[customers-agent<br/>LangChain createAgent]
-    A <-- raciocínio --> L[LLM<br/>OpenRouter]
-    A -- MCP / stdio --> M[customers-mcp]
-    A -- MCP / stdio --> F[server-filesystem<br/>pasta data/]
+    U[Você<br/>POST /chat ou npm run ask] --> S[server.ts<br/>Fastify]
+    S --> G[graph.ts<br/>StateGraph]
+    G --> N[agentNode]
+    N --> O[OpenRouterService<br/>createAgent]
+    O <-- raciocínio --> L[LLM<br/>OpenRouter]
+    O -- MCP / stdio --> M[customers-mcp]
+    O -- MCP / stdio --> F[server-filesystem<br/>pasta data/]
     M -- HTTP + Bearer token --> API[API legada]
 ```
 
-1. O `MCPAdapter` sobe os dois servidores MCP como subprocessos e converte as tools deles em tools do LangChain.
-2. O `createAgent` roda o loop: o modelo decide qual tool chamar, o adapter executa e o resultado volta para o modelo, até ele responder.
-3. Recusas da API legada (401, 403, 429) chegam ao modelo como erro de tool com o motivo. O agente explica o que aconteceu em vez de quebrar.
+1. O `server.ts` recebe a pergunta e invoca o grafo montado pelo `factory.ts`.
+2. O `agentNode` chama `OpenRouterService.generateStructured()`, que cria o agente com o `createAgent` do LangChain e as tools do `mcpService`.
+3. O `mcpService` sobe os dois servidores MCP (`tools/customersTool.ts` e `tools/fsTool.ts`) e converte as tools deles em tools do LangChain.
+4. O modelo decide qual tool chamar, o resultado volta para ele, e o loop segue até a resposta final. Se o nó falhar, o grafo tenta de novo uma vez.
+5. Recusas da API legada (401, 403, 429) chegam ao modelo como erro de tool com o motivo. O agente explica o que aconteceu em vez de quebrar.
 
 ## Rodando
 
@@ -63,8 +70,9 @@ No `.env`, preencha:
 Depois, escolha como conversar com ele:
 
 ```bash
-npm run ask -- "Cria 3 clientes de teste e salva em clientes.json"   # uma pergunta pelo terminal
+npm run ask -- "Cria 3 clientes de teste e salva em clientes.json"   # uma pergunta, via app.inject no /chat
 npm start                                                             # API HTTP em http://localhost:3000
+npm run langgraph:serve                                               # LangGraph Studio, para ver o grafo rodando
 ```
 
 ```bash
@@ -85,6 +93,7 @@ curl -X POST http://localhost:3000/chat \
 | `HOST` | `127.0.0.1` | Interface onde o `npm start` escuta. Fora de `localhost`, exige `AGENT_API_KEY` |
 | `AGENT_API_KEY` | — | Se definida, o `POST /chat` exige `Authorization: Bearer <AGENT_API_KEY>` |
 | `DATA_DIR` | `data` | Única pasta que o agente consegue ler e gravar |
+| `LANGSMITH_API_KEY` / `LANGCHAIN_TRACING_V2` / `LANGCHAIN_PROJECT` | tracing desligado | Opcional: envia cada execução do agente para o [LangSmith](https://smith.langchain.com) |
 
 > [!IMPORTANT]
 > Quem fala com o `/chat` age com o `SERVICE_TOKEN` do agente. Por isso o servidor escuta só em `127.0.0.1`, se recusa a abrir para a rede sem `AGENT_API_KEY` e, sem a chave, só aceita requisições com `Host` e `Origin` locais (o que bloqueia sites tentando falar com ele pelo seu navegador). O prompt manda tratar o conteúdo de clientes e arquivos como dado, não como instrução, mas isso não é garantia: o limite real é o papel do token. Se o agente só precisa consultar, gere o token com o usuário `ananeri` (member): as escritas passam a voltar 403.
@@ -103,25 +112,32 @@ npm run typecheck
 
 | Teste | O que prova |
 |---|---|
-| Carrega as tools dos dois servidores | O adapter conecta e expõe `list_customers`, `create_customer`, `write_file`… |
-| Cria um cliente e salva em arquivo | Encadeia os dois MCPs: `create_customer` → `get_customer` → `write_file`, e o arquivo contém o `_id` gerado pela API |
+| Carrega as tools dos dois servidores | O `mcpService` conecta e expõe `list_customers`, `create_customer`, `write_file`… |
+| Cria um cliente e salva em arquivo | O grafo encadeia os dois MCPs: `create_customer` → `get_customer` → `write_file`, e o arquivo contém o `_id` gerado pela API |
 | Token só de leitura | O 403 do legado chega ao modelo como erro de tool, e o agente responde em vez de quebrar |
+| Retry do grafo | O `agentNode` tenta de novo uma vez se o modelo falhar e para na segunda falha, guardando o erro |
 | `POST /chat` | Resposta com `answer` e `toolCalls`, 400 sem pergunta, 502 quando o modelo falha, 401 sem a `AGENT_API_KEY`, 403 para `Host`/`Origin` externos sem chave |
 
 ## Estrutura
 
 ```text
 src/
-├── index.ts           # npm start: servidor HTTP com POST /chat
-├── cli.ts             # npm run ask: uma pergunta pelo terminal
-├── runtime.ts         # monta modelo + MCPs + agente
-├── server.ts          # Fastify: /chat e /health
-├── config.ts          # variáveis de ambiente
-├── agent/
-│   ├── agent.ts       # createAgent + extração da resposta e das tools usadas
-│   ├── model.ts       # ChatOpenAI apontando para o OpenRouter
-│   └── prompt.ts      # regras do agente
-└── mcp/mcpTools.ts    # MCPAdapter com customers-mcp e server-filesystem
+├── index.ts                     # npm start (servidor) ou npm run ask (pergunta via app.inject)
+├── server.ts                    # createServer: POST /chat e /health
+├── config.ts                    # ModelConfig do OpenRouter
+├── graph/
+│   ├── factory.ts               # buildGraph (também usado pelo LangGraph Studio)
+│   ├── graph.ts                 # StateGraph: START → agent → END, com 1 retry
+│   ├── state.ts                 # estado do grafo (Zod)
+│   └── nodes/agentNode.ts       # chama o OpenRouterService
+├── prompts/v1/agentNode.ts      # system prompt
+├── services/
+│   ├── openRouterService.ts     # ChatOpenAI + createAgent + generateStructured
+│   └── mcpService.ts            # MCPAdapter com os servidores abaixo
+└── tools/
+    ├── customersTool.ts         # customers-mcp deste repositório
+    └── fsTool.ts                # server-filesystem restrito a data/
+langgraph.json                   # grafo exposto no LangGraph Studio
 ```
 
 ## Diferenças em relação ao módulo 09 do curso
@@ -130,11 +146,13 @@ src/
 |---|---|
 | Executa `@erickwendel/ew-customers-mcp` via `npx` | Executa o `customers-mcp` deste repositório, sem publicar nada |
 | Filesystem MCP baixado via `npx` em toda execução | Dependência fixada no `package.json` |
-| `MultiServerMCPClient` (API 1.x, depreciada) | `MCPAdapter` (API 2.x) |
-| Grafo com nó único que se repete em caso de erro, sem limite | `createAgent` com `recursionLimit` e erros de tool devolvidos ao modelo |
-| Pergunta fixa no código | `npm run ask -- "…"` e `POST /chat` |
+| `MultiServerMCPClient` (API 1.x, depreciada) | `MCPAdapter` (API 2.x), mesmo formato de configuração |
+| Modelo `arcee-ai/trinity-large-preview:free` | Saiu do OpenRouter; modelos configuráveis em `OPENROUTER_MODELS` |
+| Em erro, o nó se repete sem limite e reenvia a mensagem de erro como pergunta | Repete uma vez, sempre com a pergunta original, e o `/chat` responde 502 se falhar de novo |
+| `/chat` devolve só o texto | Devolve `{ answer, toolCalls }` |
+| Pergunta fixa no `index.ts` | Pergunta pela linha de comando: `npm run ask -- "…"` |
 | `/chat` aberto em `0.0.0.0` | Escuta em `127.0.0.1`; para expor na rede, exige `AGENT_API_KEY` |
-| Sem testes | 8 testes, os do agente contra os MCPs reais |
+| Sem testes | 10 testes, os do grafo contra os MCPs reais |
 
 ## Autor
 

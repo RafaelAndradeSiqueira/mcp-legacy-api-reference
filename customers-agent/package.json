@@ -6,8 +6,9 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.ts",
-    "dev": "node --env-file-if-exists=.env --watch src/index.ts",
-    "ask": "node --env-file-if-exists=.env src/cli.ts",
+    "dev": "node --env-file-if-exists=.env --watch --inspect src/index.ts",
+    "ask": "node --env-file-if-exists=.env src/index.ts",
+    "langgraph:serve": "npx @langchain/langgraph-cli dev",
     "token": "node --env-file-if-exists=.env ../customers-mcp/scripts/serviceToken.ts",
     "test": "node --env-file-if-exists=.env --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
@@ -32,11 +33,13 @@
   },
   "dependencies": {
     "@langchain/core": "^1.5.3",
+    "@langchain/langgraph": "^1.7.7",
     "@langchain/mcp-adapters": "^2.0.3",
     "@langchain/openai": "^1.8.7",
     "@modelcontextprotocol/server-filesystem": "^2.4.2",
     "fastify": "^5.12.8",
-    "langchain": "^1.6.11"
+    "langchain": "^1.6.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

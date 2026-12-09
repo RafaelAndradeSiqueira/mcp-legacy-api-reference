@@ -99,7 +99,7 @@ Passe o token como `SERVICE_TOKEN` para o seu cliente MCP, ou use o [agente dest
 |---|---|---|
 | API legada | CRUD, login JWT, service token, RBAC, rate limit, health | 24 testes |
 | customers-mcp | as 5 tools, busca e update parciais, erro do legado como `isError`, servidor sem token, 401, 403, 429, resource e prompt | 14 testes E2E |
-| customers-agent | tools dos dois MCPs, cadeia `create_customer` → `write_file`, 403 devolvido ao modelo, `POST /chat` com e sem chave | 8 testes |
+| customers-agent | tools dos dois MCPs, cadeia `create_customer` → `write_file`, 403 devolvido ao modelo, retry do grafo, `POST /chat` com e sem chave | 10 testes |
 
 O [GitHub Actions](.github/workflows/ci.yml) roda os três a cada push: sobe um MongoDB, testa a API isolada e depois testa o MCP e o agente contra a API rodando.
 
@@ -107,7 +107,7 @@ O [GitHub Actions](.github/workflows/ci.yml) roda os três a cada push: sobe um 
 
 - **API legada:** Node.js 20+ · Fastify 5 · MongoDB 7 · `@fastify/jwt` · `@fastify/rate-limit` · Docker Compose
 - **Servidor MCP:** Node.js 24 (TypeScript nativo, sem build) · `@modelcontextprotocol/sdk` · Zod
-- **Agente:** LangChain `createAgent` · `@langchain/mcp-adapters` · OpenRouter · Fastify
+- **Agente:** LangGraph `StateGraph` · LangChain `createAgent` · `@langchain/mcp-adapters` · OpenRouter · Fastify
 - **Testes:** `node:test` nos três projetos · `fakeModel` do LangChain · GitHub Actions rodando o fluxo completo
 
 ## Versões
