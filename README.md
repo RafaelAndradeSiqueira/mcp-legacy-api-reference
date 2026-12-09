@@ -99,7 +99,7 @@ Passe o token como `SERVICE_TOKEN` para o seu cliente MCP, ou use o [agente dest
 |---|---|---|
 | API legada | CRUD, login JWT, service token, RBAC, rate limit, health | 24 testes |
 | customers-mcp | as 5 tools, busca e update parciais, erro do legado como `isError`, servidor sem token, 401, 403, 429, resource e prompt | 14 testes E2E |
-| customers-agent | tools dos dois MCPs, cadeia `create_customer` → `write_file`, 403 devolvido ao modelo, `POST /chat` com e sem chave | 7 testes |
+| customers-agent | tools dos dois MCPs, cadeia `create_customer` → `write_file`, 403 devolvido ao modelo, `POST /chat` com e sem chave | 8 testes |
 
 O [GitHub Actions](.github/workflows/ci.yml) roda os três a cada push: sobe um MongoDB, testa a API isolada e depois testa o MCP e o agente contra a API rodando.
 

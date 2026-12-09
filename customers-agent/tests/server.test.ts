@@ -35,6 +35,19 @@ describe("POST /chat", () => {
         assert.match(res.json().detail, /provider rate limit/)
     })
 
+    it("should refuse non-local hosts and cross-origin browsers when there is no AGENT_API_KEY", async () => {
+        const app = serverWith(fakeModel().respond(new AIMessage("ok")))
+        const payload = { question: "lista os clientes" }
+
+        const rebinding = await app.inject({ method: "POST", url: "/chat", payload, headers: { host: "evil.example:3000" } })
+        const crossOrigin = await app.inject({ method: "POST", url: "/chat", payload, headers: { host: "localhost:3000", origin: "https://evil.example" } })
+        const local = await app.inject({ method: "POST", url: "/chat", payload, headers: { host: "127.0.0.1:3000", origin: "http://localhost:5173" } })
+
+        assert.strictEqual(rebinding.statusCode, 403)
+        assert.strictEqual(crossOrigin.statusCode, 403)
+        assert.strictEqual(local.statusCode, 200)
+    })
+
     it("should require the AGENT_API_KEY as a Bearer token when one is configured", async () => {
         const app = serverWith(fakeModel().respond(new AIMessage("ok")), "s3cr3t")
         const payload = { question: "lista os clientes" }

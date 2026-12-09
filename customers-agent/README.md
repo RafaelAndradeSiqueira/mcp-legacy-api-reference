@@ -87,7 +87,7 @@ curl -X POST http://localhost:3000/chat \
 | `DATA_DIR` | `data` | Única pasta que o agente consegue ler e gravar |
 
 > [!IMPORTANT]
-> Quem fala com o `/chat` age com o `SERVICE_TOKEN` do agente. Por isso o servidor escuta só em `127.0.0.1` e se recusa a abrir para a rede sem `AGENT_API_KEY`. Se o agente só precisa consultar, gere o token com o usuário `ananeri` (member): as escritas passam a voltar 403.
+> Quem fala com o `/chat` age com o `SERVICE_TOKEN` do agente. Por isso o servidor escuta só em `127.0.0.1`, se recusa a abrir para a rede sem `AGENT_API_KEY` e, sem a chave, só aceita requisições com `Host` e `Origin` locais (o que bloqueia sites tentando falar com ele pelo seu navegador). O prompt manda tratar o conteúdo de clientes e arquivos como dado, não como instrução, mas isso não é garantia: o limite real é o papel do token. Se o agente só precisa consultar, gere o token com o usuário `ananeri` (member): as escritas passam a voltar 403.
 
 > [!NOTE]
 > Os modelos gratuitos do OpenRouter mudam com frequência: o modelo usado no curso já saiu do ar. Se um deles sumir, troque `OPENROUTER_MODELS` por outro modelo com *tools* listado em [openrouter.ai/models](https://openrouter.ai/models?supported_parameters=tools).
@@ -106,7 +106,7 @@ npm run typecheck
 | Carrega as tools dos dois servidores | O adapter conecta e expõe `list_customers`, `create_customer`, `write_file`… |
 | Cria um cliente e salva em arquivo | Encadeia os dois MCPs: `create_customer` → `get_customer` → `write_file`, e o arquivo contém o `_id` gerado pela API |
 | Token só de leitura | O 403 do legado chega ao modelo como erro de tool, e o agente responde em vez de quebrar |
-| `POST /chat` | Resposta com `answer` e `toolCalls`, 400 sem pergunta, 502 quando o modelo falha, 401 sem a `AGENT_API_KEY` quando ela está configurada |
+| `POST /chat` | Resposta com `answer` e `toolCalls`, 400 sem pergunta, 502 quando o modelo falha, 401 sem a `AGENT_API_KEY`, 403 para `Host`/`Origin` externos sem chave |
 
 ## Estrutura
 
@@ -134,7 +134,7 @@ src/
 | Grafo com nó único que se repete em caso de erro, sem limite | `createAgent` com `recursionLimit` e erros de tool devolvidos ao modelo |
 | Pergunta fixa no código | `npm run ask -- "…"` e `POST /chat` |
 | `/chat` aberto em `0.0.0.0` | Escuta em `127.0.0.1`; para expor na rede, exige `AGENT_API_KEY` |
-| Sem testes | 7 testes, os do agente contra os MCPs reais |
+| Sem testes | 8 testes, os do agente contra os MCPs reais |
 
 ## Autor
 
